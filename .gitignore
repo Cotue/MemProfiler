@@ -1,0 +1,22 @@
+# CLion / CMake
+cmake-build-debug/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# IDE/editor
+.idea/
+*.iml
+
+# Compilados / binarios
+*.o
+*.obj
+*.so
+*.dylib
+*.dll
+*.exe
+
+# OS
+.DS_Store
+Thumbs.db
