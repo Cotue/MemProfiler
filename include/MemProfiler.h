@@ -1,0 +1,6 @@
+#ifndef MEMPROFILER_LIBRARY_H
+#define MEMPROFILER_LIBRARY_H
+
+void hello();
+
+#endif // MEMPROFILER_LIBRARY_H
