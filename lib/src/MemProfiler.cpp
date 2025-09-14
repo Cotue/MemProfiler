@@ -1,7 +1,7 @@
 #include "MemProfiler.h"
 
 #include <iostream>
-#include "MemoryMap.h"
+#include "../include/MemoryMap.h"
 #include <memory>   // necesario para std::unique_ptr y std::make_unique
 
 #include <unordered_map>

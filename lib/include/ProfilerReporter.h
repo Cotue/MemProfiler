@@ -9,12 +9,9 @@ class ProfilerReporter {
 public:
     ProfilerReporter() = default;
 
-    // Genera un JSON con todos los registros
-    std::string generateJson(const std::vector<MemoryMap>& allocations) const;
-
-    // Guarda el JSON en un archivo
-    void saveToFile(const std::string& filename,
-                    const std::vector<MemoryMap>& allocations) const;
+    void saveToFile(const std::string& filename, const std::string& json) const;
+    void sendToServer(const std::string& host, int port, const std::string& json) const;
 };
+
 
 #endif // PROFILERREPORTER_H
