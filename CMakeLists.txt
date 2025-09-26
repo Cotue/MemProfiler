@@ -1,84 +1,78 @@
-cmake_minimum_required(VERSION 3.20)
-project(MemProfiler LANGUAGES CXX)
+    cmake_minimum_required(VERSION 3.16)
 
-# C++17
+project(Interfaz VERSION 0.1 LANGUAGES CXX)
+
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Buscar Qt6
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Charts)
+message(STATUS "Buscando Qt6...")
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Charts)
+message(STATUS "Qt6 encontrado: ${Qt6_VERSION}")
 
-# -----------------------------
-# LIBRERÍA MemProfilerLib
-# -----------------------------
-add_library(MemProfilerLib STATIC
-        lib/src/MemProfiler.cpp
-        lib/src/ProfilerReporter.cpp
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+
+set(PROJECT_SOURCES
+        main.cpp
+        mainwindow.cpp
+        mainwindow.h
+        mainwindow.ui
 )
 
-target_include_directories(MemProfilerLib PUBLIC
-        lib/include
+if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
+    qt_add_executable(Interfaz
+        MANUAL_FINALIZATION
+        ${PROJECT_SOURCES}
+    )
+# Define target properties for Android with Qt 6 as:
+#    set_property(TARGET Interfaz APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
+#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
+# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
+else()
+    if(ANDROID)
+        add_library(Interfaz SHARED
+            ${PROJECT_SOURCES}
+        )
+# Define properties for Android with Qt 5 after find_package() calls as:
+#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
+    else()
+        add_executable(Interfaz
+            ${PROJECT_SOURCES}
+        )
+    endif()
+endif()
+
+target_link_libraries(Interfaz PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Charts
 )
 
-# Linkear Winsock (para ProfilerReporter)
-target_link_libraries(MemProfilerLib PRIVATE ws2_32)
-
-# -----------------------------
-# Ejecutable de prueba (main.cpp)
-# -----------------------------
-add_executable(memprofiler_test
-        gui/src/main.cpp
+# Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
+# If you are developing for iOS or macOS you should consider setting an
+# explicit, fixed bundle identifier manually though.
+if(${QT_VERSION} VERSION_LESS 6.1.0)
+  set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.Interfaz)
+endif()
+set_target_properties(Interfaz PROPERTIES
+    ${BUNDLE_ID_OPTION}
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+    MACOSX_BUNDLE TRUE
+    WIN32_EXECUTABLE TRUE
 )
 
-target_include_directories(memprofiler_test PRIVATE
-        lib/include
+include(GNUInstallDirs)
+install(TARGETS Interfaz
+    BUNDLE DESTINATION .
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-target_link_libraries(memprofiler_test PRIVATE MemProfilerLib)
-
-# -----------------------------
-# GUI
-# -----------------------------
-add_executable(memprofiler_gui
-        gui/src/main.cpp
-        gui/src/ProfilerServer.cpp
-)
-
-target_include_directories(memprofiler_gui PRIVATE
-        gui/include
-        lib/include
-)
-
-target_link_libraries(memprofiler_gui PRIVATE
-        MemProfilerLib
-        Qt6::Core
-        Qt6::Gui
-        Qt6::Widgets
-        Qt6::Network
-        Qt6::Charts
-)
-
-qt_standard_project_setup() # habilita MOC, UIC, RCC
-
-# -----------------------------
-# Server
-# -----------------------------
-add_executable(memprofiler_server
-        gui/src/main_server.cpp
-        gui/src/ProfilerServer.cpp
-)
-
-target_include_directories(memprofiler_server PRIVATE
-        gui/include
-        lib/include
-)
-
-target_link_libraries(memprofiler_server PRIVATE
-        MemProfilerLib
-        Qt6::Network
-        ws2_32
-)
-
-
-
-
+if(QT_VERSION_MAJOR EQUAL 6)
+    qt_finalize_executable(Interfaz)
+endif()
