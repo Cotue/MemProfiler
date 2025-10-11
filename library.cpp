@@ -10,7 +10,7 @@ using namespace std;
 static thread_local bool g_inNewDelete = false;
 
 
-// Para sobrecargar el operador new y crear el memorymap que se guardará en el arreglo/ dirección de memoria.
+// Para sobrecargar el operador new y crear el memorymap que se guardará en el arreglo/dirección de memoria.
 void* operator new(size_t size) {
     if (g_inNewDelete) {
         return malloc(size);

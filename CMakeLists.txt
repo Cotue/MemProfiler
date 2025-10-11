@@ -1,68 +1,42 @@
-cmake_minimum_required(VERSION 4.0)
-project(Proyecto1__Datos_II)
+cmake_minimum_required(VERSION 3.16)
+project(MemProfilerGUI)
 
 set(CMAKE_CXX_STANDARD 20)
-
-
-include_directories(include)
-
-add_executable(MemoryProfilerTest
-    src/main.cpp
-    src/MemProfiler.cpp
-    src/ProfilerReporter.cpp
-    library.cpp
-        include/MemoryOverride.h
-)
-
-# C++
-set(CMAKE_PREFIX_PATH "C:/Qt/6.9.2/mingw_64")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Buscar Qt6
+# Ruta de instalación de Qt
+set(CMAKE_PREFIX_PATH "C:/Qt/6.9.2/mingw_64")
+
+# Buscar los módulos necesarios de Qt
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Charts)
 
-# -----------------------------
-# LIBRERÍA MemProfilerLib
-# -----------------------------
-add_library(MemProfilerLib STATIC
-        src/MemProfiler.cpp
-        src/ProfilerReporter.cpp
+qt_standard_project_setup()
+
+# Incluir directorios
+include_directories(
+        include
+        ${CMAKE_SOURCE_DIR}/include
+)
+
+# Archivos fuente y headers del GUI
+set(SOURCES
         src/main.cpp
+        src/ProfilerServer.cpp
+        src/StatsWidget.cpp
+        src/ExportPDF.cpp# <-- ✅ Nuevo widget agregado
 )
 
-target_include_directories(MemProfilerLib PUBLIC
-        lib/include
+set(HEADERS
+        include/ProfilerServer.h
+        include/StatsWidget.h
+        include/ExportPDF.h# <-- ✅ Nuevo header agregado
 )
 
-# Linkear Winsock (para ProfilerReporter)
-target_link_libraries(MemProfilerLib PRIVATE ws2_32)
-
-# -----------------------------
-# Ejecutable de prueba (main.cpp)
-# -----------------------------
-add_executable(memprofiler_test
-        gui/src/main.cpp
-)
-
-target_include_directories(memprofiler_test PRIVATE
-        lib/include
-)
-
-target_link_libraries(memprofiler_test PRIVATE MemProfilerLib)
-
-# -----------------------------
-# GUI
-# -----------------------------
+# Crear ejecutable
 add_executable(memprofiler_gui
-        gui/src/main.cpp
-        gui/src/ProfilerServer.cpp
+        ${SOURCES}
+        ${HEADERS}
 )
-
-target_include_directories(memprofiler_gui PRIVATE
-        gui/include
-        lib/include
-)
-
 
 target_link_libraries(memprofiler_gui PRIVATE
         MemProfilerLib
@@ -71,35 +45,19 @@ target_link_libraries(memprofiler_gui PRIVATE
         Qt6::Widgets
         Qt6::Network
         Qt6::Charts
-)
-
-qt_standard_project_setup() # habilita MOC, UIC, RCC
-
-add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
-include_directories(${CMAKE_SOURCE_DIR}/include)
-#add_compile_options(-include "${CMAKE_SOURCE_DIR}/include/MemoryOverride.h")
-
-# -----------------------------
-# Server
-# -----------------------------
-add_executable(memprofiler_server
-        gui/src/main_server.cpp
-        gui/src/ProfilerServer.cpp
-)
-
-target_include_directories(memprofiler_server PRIVATE
-        gui/include
-        lib/include
-)
-
-target_link_libraries(memprofiler_server PRIVATE
-        MemProfilerLib
-        Qt6::Network
         ws2_32
 )
 
-# Enlace con ws2_32, ya que no estamos en VSCode
-target_link_libraries(MemoryProfilerTest ws2_32)
+# Activar el sistema de meta-objetos de Qt (MOC)
+set_target_properties(memprofiler_gui PROPERTIES AUTOMOC ON)
+
+
+
+
+
+
+
+
 
 
 

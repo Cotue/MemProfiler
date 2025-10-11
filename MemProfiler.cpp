@@ -1,80 +1,74 @@
-#include "../include/MemProfiler.h"
-
+#include "MemProfiler.h"
 #include <iostream>
-#include "../include/MemoryMap.h"
-#include <memory>   // necesario para std::unique_ptr y std::make_unique
-
-#include <unordered_map>
-#include <mutex>
 #include <sstream>
-#include <string>
+#include <chrono>
+#include <unordered_map>
 
-// ===== PIMPL Implementation =====
-struct MemProfiler::Impl {
-    std::unordered_map<uintptr_t, MemoryMap> allocations;
-    mutable std::mutex mtx;
-};
+#include "MemProfiler.h"
+#include <iostream>
+#include <sstream>
+#include <chrono>
 
-// ===== Constructor / Destructor =====
-MemProfiler::MemProfiler() : pImpl(std::make_unique<Impl>()) {}
-MemProfiler::~MemProfiler() = default;
 
-// ===== Singleton =====
 MemProfiler& MemProfiler::getInstance() {
     static MemProfiler instance;
     return instance;
 }
 
-// ===== Registro de memoria =====
-void MemProfiler::registerAlloc(void* ptr, size_t size, const std::string& type,
-                                const std::string& file, int line) {
-    auto now = std::chrono::high_resolution_clock::now();
-    std::lock_guard<std::mutex> lock(pImpl->mtx);
-    uintptr_t key = reinterpret_cast<uintptr_t>(ptr);
-    pImpl->allocations[key] = MemoryMap{ ptr, size, type, file, line, now };
+MemProfiler::MemProfiler() {
+    std::cout << "[MemProfiler] Constructor called\n";
 }
 
+MemProfiler::~MemProfiler() {
+    std::cout << "[MemProfiler] Destructor called\n";
+}
+
+void MemProfiler::registerAlloc(void* ptr, std::size_t size, const std::string& type,
+                                const std::string& file, int line) {
+    std::uintptr_t key = reinterpret_cast<std::uintptr_t>(ptr);
+    allocations[key] = MemoryMap{ptr, size, type, file, line};
+    std::cout << "[MemProfiler] registerAlloc: " << ptr << " size=" << size << "\n";
+}
 
 void MemProfiler::registerFree(void* ptr) {
-    uintptr_t key = reinterpret_cast<uintptr_t>(ptr);
-    size_t erased = pImpl->allocations.erase(key);
+    std::uintptr_t key = reinterpret_cast<std::uintptr_t>(ptr);
+    size_t erased = allocations.erase(key);
+    std::cout << "[MemProfiler] registerFree: " << ptr << " erased=" << erased << "\n";
 }
 
-// ===== Obtener JSON de asignaciones =====
 std::string MemProfiler::getAllocationsJson() const {
-    std::lock_guard<std::mutex> lock(pImpl->mtx);
     std::ostringstream oss;
     oss << "[";
     bool first = true;
-
-    for (const auto& [ptr, reg] : pImpl->allocations) {
+    for (const auto& [key, mem] : allocations) {
         if (!first) oss << ",";
         oss << "{"
-        << "\"address\":\"" << reinterpret_cast<uintptr_t>(ptr) << "\","
-        << "\"size\":" << reg.size << ","
-        << "\"type\":\"" << reg.type << "\","
-        << "\"file\":\"" << reg.file << "\","
-        << "\"line\":" << reg.line
-        << "}";
-
+            << "\"address\":\"" << mem.address << "\","
+            << "\"size\":" << mem.size << ","
+            << "\"type\":\"" << mem.type << "\","
+            << "\"file\":\"" << mem.file << "\","
+            << "\"line\":" << mem.line
+            << "}";
         first = false;
     }
-
     oss << "]";
     return oss.str();
 }
 
-// ===== Reporte de leaks (opcional) =====
 void MemProfiler::reportLeaks() const {
-    std::lock_guard<std::mutex> lock(pImpl->mtx);
-    for (const auto& [ptr, reg] : pImpl->allocations) {
-        std::cout << "Leak detected: " << ptr
-                  << " Size: " << reg.size
-                  << " Type: " << reg.type
-                  << " File: " << reg.file
-                  << " Line: " << reg.line
-                  << std::endl;
+    std::cout << "[MemProfiler] reportLeaks called\n";
+    for (const auto& [key, mem] : allocations) {
+        std::cout << "Leak detected: " << mem.address
+                  << " Size: " << mem.size
+                  << " Type: " << mem.type
+                  << " File: " << mem.file
+                  << " Line: " << mem.line
+                  << "\n";
     }
 }
+
+
+
+
 
 
