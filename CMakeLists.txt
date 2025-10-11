@@ -1,78 +1,105 @@
-    cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 4.0)
+project(Proyecto1__Datos_II)
 
-project(Interfaz VERSION 0.1 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
 
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
 
-set(CMAKE_CXX_STANDARD 17)
+include_directories(include)
+
+add_executable(MemoryProfilerTest
+    src/main.cpp
+    src/MemProfiler.cpp
+    src/ProfilerReporter.cpp
+    library.cpp
+        include/MemoryOverride.h
+)
+
+# C++
+set(CMAKE_PREFIX_PATH "C:/Qt/6.9.2/mingw_64")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-message(STATUS "Buscando Qt6...")
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Charts)
-message(STATUS "Qt6 encontrado: ${Qt6_VERSION}")
+# Buscar Qt6
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Charts)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
-
-set(PROJECT_SOURCES
-        main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
+# -----------------------------
+# LIBRERÍA MemProfilerLib
+# -----------------------------
+add_library(MemProfilerLib STATIC
+        src/MemProfiler.cpp
+        src/ProfilerReporter.cpp
+        src/main.cpp
 )
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(Interfaz
-        MANUAL_FINALIZATION
-        ${PROJECT_SOURCES}
-    )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET Interfaz APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
-else()
-    if(ANDROID)
-        add_library(Interfaz SHARED
-            ${PROJECT_SOURCES}
-        )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
-    else()
-        add_executable(Interfaz
-            ${PROJECT_SOURCES}
-        )
-    endif()
-endif()
-
-target_link_libraries(Interfaz PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-    Qt6::Core
-    Qt6::Gui
-    Qt6::Charts
+target_include_directories(MemProfilerLib PUBLIC
+        lib/include
 )
 
-# Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
-# If you are developing for iOS or macOS you should consider setting an
-# explicit, fixed bundle identifier manually though.
-if(${QT_VERSION} VERSION_LESS 6.1.0)
-  set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.Interfaz)
-endif()
-set_target_properties(Interfaz PROPERTIES
-    ${BUNDLE_ID_OPTION}
-    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
-    MACOSX_BUNDLE TRUE
-    WIN32_EXECUTABLE TRUE
+# Linkear Winsock (para ProfilerReporter)
+target_link_libraries(MemProfilerLib PRIVATE ws2_32)
+
+# -----------------------------
+# Ejecutable de prueba (main.cpp)
+# -----------------------------
+add_executable(memprofiler_test
+        gui/src/main.cpp
 )
 
-include(GNUInstallDirs)
-install(TARGETS Interfaz
-    BUNDLE DESTINATION .
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+target_include_directories(memprofiler_test PRIVATE
+        lib/include
 )
 
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(Interfaz)
-endif()
+target_link_libraries(memprofiler_test PRIVATE MemProfilerLib)
+
+# -----------------------------
+# GUI
+# -----------------------------
+add_executable(memprofiler_gui
+        gui/src/main.cpp
+        gui/src/ProfilerServer.cpp
+)
+
+target_include_directories(memprofiler_gui PRIVATE
+        gui/include
+        lib/include
+)
+
+
+target_link_libraries(memprofiler_gui PRIVATE
+        MemProfilerLib
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Widgets
+        Qt6::Network
+        Qt6::Charts
+)
+
+qt_standard_project_setup() # habilita MOC, UIC, RCC
+
+add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+include_directories(${CMAKE_SOURCE_DIR}/include)
+#add_compile_options(-include "${CMAKE_SOURCE_DIR}/include/MemoryOverride.h")
+
+# -----------------------------
+# Server
+# -----------------------------
+add_executable(memprofiler_server
+        gui/src/main_server.cpp
+        gui/src/ProfilerServer.cpp
+)
+
+target_include_directories(memprofiler_server PRIVATE
+        gui/include
+        lib/include
+)
+
+target_link_libraries(memprofiler_server PRIVATE
+        MemProfilerLib
+        Qt6::Network
+        ws2_32
+)
+
+# Enlace con ws2_32, ya que no estamos en VSCode
+target_link_libraries(MemoryProfilerTest ws2_32)
+
+
+
